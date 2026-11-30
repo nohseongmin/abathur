@@ -1,5 +1,6 @@
 """CLI 동작 및 실패 처리."""
 
+import io
 import json
 import sys
 
@@ -30,6 +31,28 @@ def test_count_file(tmp_path, capsys):
     target.write_text("테스트 42개 전부 통과", encoding="utf-8")
     assert cli.main(["count", str(target)]) == 0
     assert "토큰" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("text", ["a\r\nb\r\n", "a\nb\n"])
+def test_count_preserves_line_endings_for_file_and_stdin(tmp_path, monkeypatch, capsys, text):
+    data = text.encode("utf-8")
+    target = tmp_path / "sample.md"
+    target.write_bytes(data)
+    encoding = cli.DEFAULT_ENCODING
+    tokens = len(tiktoken.get_encoding(encoding).encode(text))
+    expected = f"{tokens} 토큰 ({encoding}, {len(text)}자)\n"
+
+    assert cli.main(["count", str(target)]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == expected
+    assert captured.err == ""
+
+    with io.TextIOWrapper(io.BytesIO(data), encoding="utf-8") as stdin:
+        monkeypatch.setattr(sys, "stdin", stdin)
+        assert cli.main(["count", "-"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == expected
+    assert captured.err == ""
 
 
 @pytest.mark.parametrize("encoding", ["o200k_base", "cl100k_base"])
