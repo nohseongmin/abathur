@@ -47,7 +47,7 @@ def read_source(path_arg: str) -> str:
                 f"파일이 너무 큽니다 ({size:,} bytes, 상한 {MAX_FILE_BYTES:,}). "
                 "일부만 잘라서 넣으세요."
             )
-        return path.read_text(encoding="utf-8")
+        return path.read_bytes().decode("utf-8")
     except UnicodeDecodeError:
         raise CliError(f"UTF-8로 읽을 수 없는 파일입니다: {path_arg}") from None
     except OSError as exc:
