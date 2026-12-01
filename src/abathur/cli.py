@@ -81,7 +81,10 @@ def cmd_count(args: argparse.Namespace) -> int:
     print(f"{tokens} 토큰 ({counter.name}, {len(text)}자)")
     if args.price_per_mtok is not None:
         cost = tokens / 1_000_000 * args.price_per_mtok
-        print(f"비용 환산: ${cost:.4f}")
+        formatted_cost = f"${cost:.4f}"
+        if cost > 0 and formatted_cost == "$0.0000":
+            formatted_cost = "<$0.0001"
+        print(f"비용 환산: {formatted_cost}")
     return 0
 
 

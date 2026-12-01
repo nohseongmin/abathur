@@ -78,6 +78,27 @@ def test_count_with_price(tmp_path, capsys, price):
     assert captured.err == ""
 
 
+@pytest.mark.parametrize("text, price, expected_cost", [
+    ("a", "0.01", "<$0.0001"),
+    ("a", "0", "$0.0000"),
+    ("", "0.01", "$0.0000"),
+    ("a", "100", "$0.0001"),
+    ("a", "1000", "$0.0010"),
+])
+def test_count_distinguishes_small_cost_from_zero(tmp_path, capsys, text, price, expected_cost):
+    target = tmp_path / "sample.md"
+    target.write_text(text, encoding="utf-8")
+
+    assert cli.main(["count", str(target), "--price-per-mtok", price]) == 0
+    captured = capsys.readouterr()
+    tokens = 1 if text else 0
+    assert captured.out == (
+        f"{tokens} 토큰 ({cli.DEFAULT_ENCODING}, {len(text)}자)\n"
+        f"비용 환산: {expected_cost}\n"
+    )
+    assert captured.err == ""
+
+
 @pytest.mark.parametrize("price", ["-1", "nan", "inf"])
 def test_count_rejects_invalid_price(tmp_path, capsys, price):
     target = tmp_path / "sample.md"
